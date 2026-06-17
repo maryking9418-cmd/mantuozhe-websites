@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>数据上传管理 · Mantuozhe Admin</title>
+<style>
+  /* ===== 设计变量(Swiss Modernism 2.0 · 深色科技) ===== */
+  :root {
+    --bg-0: #0a0a1a;
+    --bg-1: #0f0f25;
+    --bg-2: #161630;
+    --bg-3: #1e1e3f;
+    --text-0: #ffffff;
+    --text-1: #cbd5e1;
+    --text-2: #94a3b8;
+    --text-3: #64748b;
+    --border: rgba(0, 212, 255, 0.12);
+    --neon-blue: #00d4ff;
+    --neon-cyan: #22d3ee;
+    --neon-purple: #a855f7;
+    --neon-pink: #ec4899;
+    --neon-green: #10b981;
+    --neon-amber: #f59e0b;
+    --neon-red: #ef4444;
+    --shadow-blue: 0 8px 32px rgba(0, 212, 255, 0.2);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg-0); color: var(--text-1); font-family: -apple-system, "Inter", "PingFang SC", "Microsoft YaHei", sans-serif; line-height: 1.5; min-height: 100vh; }
+  body { background: radial-gradient(ellipse at top, var(--bg-1) 0%, var(--bg-0) 70%); padding: 20px; }
+
+  /* ===== 顶部 Header ===== */
+  .header {
+    max-width: 1100px; margin: 0 auto 20px;
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    border: 1px solid var(--border); border-radius: 16px; padding: 18px 22px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .header h1 {
+    font-size: 20px; font-weight: 800;
+    background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .header .badge { font-size: 11px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 212, 255, 0.1); color: var(--neon-blue); border: 1px solid rgba(0, 212, 255, 0.2); }
+  .header .back { color: var(--text-2); text-decoration: none; font-size: 13px; }
+  .header .back:hover { color: var(--neon-blue); }
+
+  /* ===== 容器 ===== */
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  /* ===== 玻璃卡片 ===== */
+  .glass {
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    border: 1px solid var(--border); border-radius: 16px;
+    backdrop-filter: blur(12px);
+  }
+
+  /* ===== 操作区 ===== */
+  .actions { padding: 20px; margin-bottom: 12px; }
+  .actions-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.2s; font-family: inherit;
+  }
+  .btn-primary { background: var(--neon-blue); color: var(--bg-0); box-shadow: var(--shadow-blue); }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: rgba(0, 212, 255, 0.08); color: var(--neon-blue); border: 1px solid rgba(0, 212, 255, 0.3); }
+  .btn-secondary:hover { background: rgba(0, 212, 255, 0.15); }
+  .btn-ghost { background: transparent; color: var(--text-2); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .btn-ghost:hover { color: var(--text-0); border-color: rgba(255, 255, 255, 0.2); }
+  .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--neon-red); border: 1px solid rgba(239, 68, 68, 0.2); }
+  .btn-danger:hover { background: rgba(239, 68, 68, 0.2); }
+
+  .mode-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; user-select: none; }
+  .mode-toggle input { accent-color: var(--neon-blue); cursor: pointer; }
+
+  .stats-row { display: flex; align-items: center; gap: 14px; font-size: 11px; color: var(--text-3); flex-wrap: wrap; }
+  .stats-row .sep { color: var(--text-3); }
+  .stats-row .v-blue { color: var(--neon-blue); }
+  .stats-row .v-green { color: var(--neon-green); }
+  .stats-row .v-red { color: var(--neon-red); }
+  .stats-row .v-amber { color: var(--neon-amber); animation: pulse 1.5s ease-in-out infinite; }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* 拖拽区 */
+  .dropzone {
+    margin-top: 14px; padding: 16px; text-align: center;
+    border: 2px dashed rgba(255, 255, 255, 0.08); border-radius: 10px;
+    color: var(--text-3); font-size: 12px; transition: all 0.2s;
+  }
+  .dropzone.active { border-color: var(--neon-blue); background: rgba(0, 212, 255, 0.05); color: var(--neon-blue); }
+  .dropzone:hover { border-color: rgba(0, 212, 255, 0.3); }
+
+  /* Tip 提示 */
+  .tip {
+    margin-top: 12px; padding: 10px 14px; border-radius: 8px;
+    background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3);
+    color: var(--neon-blue); font-size: 12px; display: flex; align-items: center; gap: 8px;
+    animation: slideDown 0.3s ease-out;
+  }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== 文件列表 ===== */
+  .list-header { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+  .list-header .summary { font-size: 12px; color: var(--text-3); }
+  .list-header .summary b { color: var(--text-1); }
+
+  .file-list { display: flex; flex-direction: column; gap: 8px; }
+
+  /* 文件行 */
+  .file-row {
+    padding: 14px 16px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    border: 1px solid var(--border);
+    display: flex; align-items: flex-start; gap: 12px;
+    transition: all 0.2s;
+  }
+  .file-row.success { border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, rgba(16, 185, 129, 0.04), var(--bg-2)); }
+  .file-row.error { border-color: rgba(239, 68, 68, 0.4); background: linear-gradient(135deg, rgba(239, 68, 68, 0.04), var(--bg-2)); }
+  .file-row.uploading { border-color: rgba(0, 212, 255, 0.5); box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.05); }
+
+  .file-icon {
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 212, 255, 0.1); color: var(--neon-blue); font-size: 20px;
+  }
+  .file-row.success .file-icon { background: rgba(16, 185, 129, 0.15); color: var(--neon-green); }
+  .file-row.error .file-icon { background: rgba(239, 68, 68, 0.15); color: var(--neon-red); }
+
+  .file-main { flex: 1; min-width: 0; }
+  .file-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .file-name { font-size: 13px; font-weight: 600; color: var(--text-0); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+  .file-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .file-actions button { background: none; border: none; padding: 4px; cursor: pointer; color: var(--text-3); border-radius: 4px; transition: all 0.15s; }
+  .file-actions button:hover:not(:disabled) { color: var(--neon-blue); background: rgba(0, 212, 255, 0.1); }
+  .file-actions button.danger:hover:not(:disabled) { color: var(--neon-red); background: rgba(239, 68, 68, 0.1); }
+  .file-actions button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .file-meta { display: flex; align-items: center; gap: 10px; font-size: 11px; color: var(--text-3); margin-bottom: 8px; flex-wrap: wrap; }
+  .file-meta .progress-text { color: var(--neon-blue); font-weight: 600; }
+  .file-meta .success-text { color: var(--neon-green); }
+  .file-meta .error-text { color: var(--neon-red); }
+
+  .progress-bar { height: 4px; background: rgba(255, 255, 255, 0.05); border-radius: 999px; overflow: hidden; }
+  .progress-bar .fill { height: 100%; border-radius: 999px; transition: width 0.3s; }
+  .file-row.uploading .progress-bar .fill { background: linear-gradient(90deg, var(--neon-blue), var(--neon-cyan)); }
+  .file-row.success .progress-bar .fill { background: var(--neon-green); width: 100% !important; }
+  .file-row.error .progress-bar .fill { background: var(--neon-red); width: 33% !important; }
+  .file-row.pending .progress-bar .fill { background: rgba(0, 212, 255, 0.3); }
+
+  /* 状态徽标 */
+  .badge-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; }
+  .badge-status.pending { background: rgba(100, 116, 139, 0.2); color: var(--text-2); }
+  .badge-status.uploading { background: rgba(0, 212, 255, 0.15); color: var(--neon-blue); }
+  .badge-status.success { background: rgba(16, 185, 129, 0.15); color: var(--neon-green); }
+  .badge-status.error { background: rgba(239, 68, 68, 0.15); color: var(--neon-red); }
+  .badge-status.cancelled { background: rgba(100, 116, 139, 0.15); color: var(--text-3); }
+  .badge-status .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge-status.uploading .dot { animation: pulse 1.2s ease-in-out infinite; }
+
+  /* 空状态 */
+  .empty {
+    padding: 60px 20px; text-align: center;
+    background: linear-gradient(135deg, var(--bg-1), var(--bg-2));
+    border: 1px solid var(--border); border-radius: 16px;
+  }
+  .empty-icon {
+    width: 64px; height: 64px; margin: 0 auto 16px;
+    border-radius: 16px; background: rgba(0, 212, 255, 0.08);
+    display: flex; align-items: center; justify-content: center; color: var(--neon-blue);
+  }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--text-0); margin-bottom: 6px; }
+  .empty-desc { font-size: 12px; color: var(--text-3); margin-bottom: 18px; }
+
+  /* 信息卡片 */
+  .info-card { margin-top: 12px; padding: 16px; font-size: 12px; color: var(--text-2); }
+  .info-card .title { display: flex; align-items: center; gap: 6px; color: var(--text-0); font-weight: 600; margin-bottom: 10px; font-size: 13px; }
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; }
+  .info-grid b { color: var(--neon-blue); }
+  .info-card .download-row { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .info-card .download-row a {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 10px; border-radius: 6px; font-size: 11px;
+    text-decoration: none; transition: all 0.2s;
+  }
+  .info-card .download-row .xlsx { background: rgba(0, 212, 255, 0.1); color: var(--neon-blue); }
+  .info-card .download-row .csv { background: rgba(34, 211, 238, 0.1); color: var(--neon-cyan); }
+  .info-card .download-row a:hover { transform: translateY(-1px); }
+
+  /* 工具栏 */
+  .toolbar { display: flex; align-items: center; gap: 8px; }
+
+  /* 响应式 */
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .actions { padding: 16px; }
+    .file-row { padding: 12px; }
+    .info-grid { grid-template-columns: 1fr; }
+    .header h1 { font-size: 18px; }
+  }
+
+  /* 模拟进度条(纯 CSS 动画) */
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+  .shimmer { background: linear-gradient(90deg, transparent, rgba(0, 212, 255, 0.3), transparent); background-size: 200% 100%; animation: shimmer 1.5s linear infinite; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div>
+        <h1>◢ Mantuozhe · 数据上传管理</h1>
+        <div style="font-size: 11px; color: var(--text-3); margin-top: 4px;">支持 Excel / CSV 真实上传 · 实时进度反馈 · 单文件 ≤20MB</div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span class="badge" id="authBadge">管理员: 未登录</span>
+        <a href="/admin/login" class="back">登录</a>
+        <a href="/" class="back">← 返回前台</a>
+      </div>
+    </div>
+
+    <!-- 操作区 -->
+    <div class="glass actions">
+      <div class="actions-row">
+        <button class="btn btn-primary" id="btnUpload">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          上传文件
+        </button>
+        <button class="btn btn-secondary" id="btnAdd">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          添加
+        </button>
+        <label class="mode-toggle">
+          <input type="checkbox" id="multiMode" checked />
+          多文件模式
+        </label>
+        <label class="mode-toggle" title="关闭则只在前端模拟进度,不会请求后端">
+          <input type="checkbox" id="realMode" />
+          真实上传
+        </label>
+        <input type="text" id="tokenInput" placeholder="粘贴 JWT (Bearer ...)" style="flex: 0 0 280px; background: rgba(0,0,0,0.3); border: 1px solid var(--border); color: var(--text-1); padding: 7px 10px; border-radius: 8px; font-size: 12px; font-family: monospace;" />
+
+        <div style="flex: 1;"></div>
+
+        <div class="stats-row" id="stats">
+          <span>队列 <b id="cntTotal" style="color: var(--text-1);">0</b></span>
+          <span class="sep">·</span>
+          <span id="wrapPending" style="display:none;">待传 <b class="v-blue" id="cntPending">0</b></span>
+          <span id="wrapUploading" style="display:none;" class="sep">·</span>
+          <span id="wrapUploading2" style="display:none;">上传中 <b class="v-amber" id="cntUploading">0</b></span>
+          <span id="wrapSuccess" style="display:none;" class="sep">·</span>
+          <span id="wrapSuccess2" style="display:none;">成功 <b class="v-green" id="cntSuccess">0</b></span>
+          <span id="wrapFailed" style="display:none;" class="sep">·</span>
+          <span id="wrapFailed2" style="display:none;">失败 <b class="v-red" id="cntFailed">0</b></span>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone">
+        或将文件拖拽到此处 · 支持 .xlsx / .xls / .csv · 单文件上限 5MB
+      </div>
+
+      <div id="tipBox"></div>
+    </div>
+
+    <!-- 文件列表 -->
+    <div id="fileListContainer">
+      <div class="empty" id="emptyState">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="empty-title">还没有文件</div>
+        <div class="empty-desc">点击下方按钮或上方"上传文件"按钮选择本地数据</div>
+        <button class="btn btn-secondary" onclick="document.getElementById('fileInput').click()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          选择文件
+        </button>
+      </div>
+      <div id="listArea" style="display:none;">
+        <div class="list-header">
+          <div class="summary">共 <b id="lblTotal">0</b> 个文件 · 总大小 <b id="lblSize">0 B</b></div>
+          <div class="toolbar">
+            <button class="btn btn-ghost" id="btnClear">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/></svg>
+              清空已完成
+            </button>
+            <button class="btn btn-primary" id="btnUploadAll">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              开始上传
+            </button>
+          </div>
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </div>
+    </div>
+
+    <!-- 字段说明 -->
+    <div class="glass info-card">
+      <div class="title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        文件格式要求
+      </div>
+      <div class="info-grid">
+        <div>• <b>必填列</b>:作品标识(slug) · 日期</div>
+        <div>• <b>可选列</b>:播放 · 点赞 · 评论 · 分享 · 算力</div>
+        <div>• 日期支持 YYYY-MM-DD / YYYY/MM/DD / Excel 序列日期</div>
+        <div>• slug 仅允许字母/数字/连字符(如 fuxue-xing)</div>
+      </div>
+      <div class="download-row">
+        <a href="/api/upload/template?type=xlsx" class="xlsx" target="_blank">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Excel 模板
+        </a>
+        <a href="/api/upload/template?type=csv" class="csv" target="_blank">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          CSV 模板
+        </a>
+      </div>
+    </div>
+
+    <!-- 已上传文件库 -->
+    <div class="glass info-card" style="margin-top: 14px;">
+      <div class="title" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          已上传文件库
+          <span style="font-weight: 400; color: var(--text-3); margin-left: 8px; font-size: 11px;" id="filesStats">0 个 · 0.00 MB</span>
+        </span>
+        <button class="btn btn-ghost" id="btnRefreshFiles">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          刷新
+        </button>
+      </div>
+      <div id="filesArea">
+        <div class="empty" style="padding: 30px 20px; color: var(--text-3); font-size: 12px; text-align: center;">
+          点击"刷新"加载已上传文件
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 隐藏的 file input -->
+  <input type="file" id="fileInput" multiple accept=".xlsx,.xls,.csv" style="display:none;" />
+
+<script>
+'use strict';
+// ================================================================
+// 数据上传管理 - 单 HTML 演示版(完整可交互,模拟后端响应)
+// ================================================================
+
+const ACCEPT_EXTS = ['.xlsx', '.xls', '.csv'];
+const MAX_SIZE = 5 * 1024 * 1024; // 5MB(客户端早期拒绝)
+const SIM_DELAY_PER_MB = 800;     // 模拟上传延迟 ms/MB
+const SIM_MIN = 800;              // 最小延迟 ms
+const SIM_MAX = 4000;             // 最大延迟 ms
+
+// 全局状态
+const state = {
+  items: [],         // FileItem[]
+  allowMulti: true,
+  busy: false
+};
+
+let nextId = 1;
+const genId = () => `f${Date.now()}-${nextId++}`;
+
+// ====== 工具函数 ======
+function formatBytes(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function getFileIcon(name) {
+  return name.toLowerCase().endsWith('.csv') ? '📄' : '📊';
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function validateFile(f) {
+  const lower = f.name.toLowerCase();
+  if (!ACCEPT_EXTS.some(ext => lower.endsWith(ext))) {
+    return `不支持的文件类型,仅支持 .xlsx / .xls / .csv`;
+  }
+  if (f.size === 0) return '文件为空';
+  if (f.size > MAX_SIZE) return `文件过大 (${formatBytes(f.size)}),上限 ${formatBytes(MAX_SIZE)}`;
+  return null;
+}
+
+function showTip(msg, type = 'info') {
+  const box = document.getElementById('tipBox');
+  const colors = {
+    info: 'rgba(0, 212, 255, 0.1)',
+    success: 'rgba(16, 185, 129, 0.1)',
+    error: 'rgba(239, 68, 68, 0.1)',
+    warn: 'rgba(245, 158, 11, 0.1)'
+  };
+  const borders = {
+    info: 'rgba(0, 212, 255, 0.3)',
+    success: 'rgba(16, 185, 129, 0.3)',
+    error: 'rgba(239, 68, 68, 0.3)',
+    warn: 'rgba(245, 158, 11, 0.3)'
+  };
+  const textColors = {
+    info: 'var(--neon-blue)',
+    success: 'var(--neon-green)',
+    error: 'var(--neon-red)',
+    warn: 'var(--neon-amber)'
+  };
+  box.innerHTML = `<div class="tip" style="background:${colors[type]};border-color:${borders[type]};color:${textColors[type]};">${escapeHtml(msg)}</div>`;
+  setTimeout(() => { box.innerHTML = ''; }, 4000);
+}
+
+// ====== 添加文件 ======
+function addFiles(files) {
+  if (!files || files.length === 0) return;
+  const list = Array.from(files);
+  for (const f of list) {
+    const err = validateFile(f);
+    if (err) {
+      state.items.push({
+        id: genId(), file: f, status: 'error', progress: 0, uploaded: 0, speed: 0, error: err
+      });
+      showTip(`"${f.name}": ${err}`, 'error');
+      continue;
+    }
+    if (state.items.some(p => p.file.name === f.name && p.file.size === f.size && p.status === 'pending')) {
+      showTip(`"${f.name}" 已在队列中`, 'warn');
+      continue;
+    }
+    state.items.push({
+      id: genId(), file: f, status: 'pending', progress: 0, uploaded: 0, speed: 0
+    });
+  }
+  if (!state.allowMulti) {
+    // 单文件模式:仅保留一个 pending + 所有 uploading
+    const uploading = state.items.filter(p => p.status === 'uploading');
+    const others = state.items.filter(p => p.status !== 'uploading' && p.status !== 'pending');
+    const lastPending = state.items.filter(p => p.status === 'pending').slice(-1);
+    state.items = [...uploading, ...others, ...lastPending];
+  }
+  render();
+}
+
+// ====== 删除文件 ======
+function removeItem(id) {
+  const item = state.items.find(p => p.id === id);
+  if (item && item.status === 'uploading' && item.controller) {
+    item.controller.abort();
+    showTip(`已取消: ${item.file.name}`, 'warn');
+  }
+  state.items = state.items.filter(p => p.id !== id);
+  render();
+}
+
+// ====== 清空已完成 ======
+function clearFinished() {
+  state.items = state.items.filter(p => p.status === 'uploading' || p.status === 'pending');
+  render();
+}
+
+// ====== 真实上传(走 /api/upload) + 模拟上传(纯前端) ======
+function uploadOne(item) {
+  const isReal = document.getElementById('realMode').checked;
+  if (isReal) return uploadOneReal(item);
+  return uploadOneSimulated(item);
+}
+
+function uploadOneReal(item) {
+  return new Promise((resolve) => {
+    const tokenRaw = (document.getElementById('tokenInput').value || '').trim();
+    const token = tokenRaw.replace(/^Bearer\s+/i, '').trim();
+
+    if (!token) {
+      item.status = 'error';
+      item.error = '未填写 JWT · 请先在右上角"登录"获取后粘贴';
+      render();
+      return resolve();
+    }
+
+    const xhr = new XMLHttpRequest();
+    const fd = new FormData();
+    fd.append('file', item.file);
+    fd.append('dryRun', 'false');
+    const startedAt = Date.now();
+    item.controller = xhr;
+    item.startedAt = startedAt;
+    setItemStatus(item.id, 'uploading');
+    render();
+
+    // 真实进度
+    xhr.upload.onprogress = (e) => {
+      if (!e.lengthComputable) return;
+      const p = Math.round(e.loaded / e.total * 100);
+      const elapsed = (Date.now() - startedAt) / 1000;
+      item.progress = p;
+      item.uploaded = e.loaded;
+      item.speed = elapsed > 0 ? e.loaded / elapsed : 0;
+      render();
+    };
+
+    xhr.onload = () => {
+      let data = null;
+      try { data = JSON.parse(xhr.responseText); } catch {}
+      if (xhr.status >= 200 && xhr.status < 300 && data && data.success) {
+        item.status = 'success';
+        item.progress = 100;
+        item.uploaded = item.file.size;
+        item.serverFile = data.file || null;
+        item.result = data.summary || {};
+        item.historyId = data.historyId;
+        render();
+        // 自动刷新文件库
+        loadFilesList();
+      } else {
+        item.status = 'error';
+        item.error = (data && (data.error || data.message)) || `HTTP ${xhr.status}`;
+        render();
+      }
+      resolve();
+    };
+
+    xhr.onerror = () => {
+      item.status = 'error';
+      item.error = '网络错误,请检查服务是否运行';
+      render();
+      resolve();
+    };
+
+    xhr.onabort = () => {
+      item.status = 'cancelled';
+      render();
+      resolve();
+    };
+
+    xhr.ontimeout = () => {
+      item.status = 'error';
+      item.error = '请求超时(60s)';
+      render();
+      resolve();
+    };
+
+    xhr.open('POST', '/api/upload');
+    xhr.timeout = 60000;
+    xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.send(fd);
+  });
+}
+
+function uploadOneSimulated(item) {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    item.controller = xhr;
+    const startedAt = Date.now();
+    item.startedAt = startedAt;
+    setItemStatus(item.id, 'uploading');
+    render();
+
+    // 模拟上传进度(本演示无真实后端)
+    const totalTime = Math.max(SIM_MIN, Math.min(SIM_MAX, item.file.size / 1024 / 1024 * SIM_DELAY_PER_MB));
+    const steps = 30;
+    const stepTime = totalTime / steps;
+    let step = 0;
+    const interval = setInterval(() => {
+      if (xhr.readyState === 4 || xhr.aborted) {
+        clearInterval(interval);
+        return;
+      }
+      step++;
+      const p = Math.min(100, Math.round(step / steps * 100));
+      const elapsed = (Date.now() - startedAt) / 1000;
+      item.progress = p;
+      item.uploaded = Math.floor(item.file.size * p / 100);
+      item.speed = elapsed > 0 ? item.uploaded / elapsed : 0;
+      render();
+
+      if (p >= 100) {
+        clearInterval(interval);
+        // 模拟服务端响应
+        setTimeout(() => {
+          if (xhr.aborted) return resolve();
+          // 80% 成功率,20% 模拟失败
+          const ok = Math.random() > 0.2;
+          if (ok) {
+            item.status = 'success';
+            item.progress = 100;
+            item.uploaded = item.file.size;
+            item.result = {
+              totalRows: Math.floor(20 + Math.random() * 80),
+              successRows: 0,
+              affectedWorkCount: Math.floor(2 + Math.random() * 4)
+            };
+            item.result.successRows = item.result.totalRows - Math.floor(Math.random() * 3);
+          } else {
+            item.status = 'error';
+            item.error = '服务端响应超时,请重试';
+          }
+          render();
+          resolve();
+        }, 300 + Math.random() * 500);
+      }
+    }, stepTime);
+
+    xhr.onabort = () => {
+      clearInterval(interval);
+      item.status = 'cancelled';
+      render();
+      resolve();
+    };
+  });
+}
+
+// ====== 状态设置 ======
+function setItemStatus(id, status) {
+  const item = state.items.find(p => p.id === id);
+  if (item) item.status = status;
+}
+
+// ====== 重试 ======
+function retryItem(id) {
+  const item = state.items.find(p => p.id === id);
+  if (!item) return;
+  item.status = 'pending';
+  item.progress = 0;
+  item.uploaded = 0;
+  item.speed = 0;
+  item.error = undefined;
+  item.result = undefined;
+  render();
+  state.busy = true;
+  uploadOne(item).finally(() => { state.busy = false; render(); });
+}
+
+// ====== 上传所有 pending ======
+async function uploadAll() {
+  const pending = state.items.filter(p => p.status === 'pending');
+  if (pending.length === 0) {
+    showTip('没有可上传的文件', 'warn');
+    return;
+  }
+  state.busy = true;
+  render();
+  for (const item of pending) {
+    await uploadOne(item);
+  }
+  state.busy = false;
+  // 全局统计
+  const allItems = [...state.items];
+  const successCount = allItems.filter(p => p.status === 'success').length;
+  const errorCount = allItems.filter(p => p.status === 'error' || p.status === 'cancelled').length;
+  showTip(`✅ 上传完成 · 成功 ${successCount} 个,失败 ${errorCount} 个`, 'success');
+  render();
+}
+
+// ====== 渲染 ======
+function render() {
+  // 统计
+  const total = state.items.length;
+  const pending = state.items.filter(p => p.status === 'pending').length;
+  const uploading = state.items.filter(p => p.status === 'uploading').length;
+  const success = state.items.filter(p => p.status === 'success').length;
+  const failed = state.items.filter(p => p.status === 'error' || p.status === 'cancelled').length;
+  const totalSize = state.items.reduce((s, i) => s + i.file.size, 0);
+
+  document.getElementById('cntTotal').textContent = total;
+  document.getElementById('lblTotal').textContent = total;
+  document.getElementById('lblSize').textContent = formatBytes(totalSize);
+
+  const toggle = (id, show, val) => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? '' : 'none';
+    if (val !== undefined) el.textContent = val;
+  };
+  toggle('cntPending', pending > 0, pending);
+  toggle('wrapPending', pending > 0);
+  toggle('cntUploading', uploading > 0, uploading);
+  toggle('wrapUploading', uploading > 0);
+  toggle('wrapUploading2', uploading > 0);
+  toggle('cntSuccess', success > 0, success);
+  toggle('wrapSuccess', success > 0);
+  toggle('wrapSuccess2', success > 0);
+  toggle('cntFailed', failed > 0, failed);
+  toggle('wrapFailed', failed > 0);
+  toggle('wrapFailed2', failed > 0);
+
+  // 列表/空状态切换
+  const empty = document.getElementById('emptyState');
+  const listArea = document.getElementById('listArea');
+  if (total === 0) {
+    empty.style.display = '';
+    listArea.style.display = 'none';
+  } else {
+    empty.style.display = 'none';
+    listArea.style.display = '';
+  }
+
+  // 渲染文件行
+  const list = document.getElementById('fileList');
+  list.innerHTML = state.items.map(item => renderRow(item)).join('');
+
+  // 绑定按钮
+  list.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      if (action === 'remove') removeItem(id);
+      else if (action === 'retry') retryItem(id);
+    });
+  });
+}
+
+function renderRow(item) {
+  const icon = getFileIcon(item.file.name);
+  const isUploading = item.status === 'uploading';
+  const isError = item.status === 'error' || item.status === 'cancelled';
+  const isSuccess = item.status === 'success';
+
+  const statusText = {
+    pending: '待上传', uploading: '上传中', success: '已成功', error: '失败', cancelled: '已取消'
+  }[item.status];
+
+  let meta = '';
+  if (isUploading) {
+    const spd = item.speed > 0 ? ` · ${formatBytes(item.speed)}/s` : '';
+    meta = `<span>${formatBytes(item.file.size)}</span>
+            <span class="progress-text">${item.progress}%</span>
+            <span>${formatBytes(item.uploaded)} / ${formatBytes(item.file.size)}${spd}</span>`;
+  } else if (isSuccess && item.result) {
+    const fileUrl = item.serverFile ? item.serverFile.url : null;
+    const fileId = item.serverFile ? item.serverFile.id : null;
+    const rows = item.result.successRows != null
+      ? `成功 ${item.result.successRows}/${item.result.totalRows} 行${item.result.failedRows > 0 ? `· 失败 ${item.result.failedRows}` : ''} · 影响 ${item.result.affectedWorkCount || 0} 部作品`
+      : '已落盘';
+    meta = `<span>${formatBytes(item.file.size)}</span>
+            <span class="success-text">${rows}</span>
+            ${fileUrl ? `<a href="${fileUrl}" target="_blank" style="color: var(--neon-cyan); text-decoration: none;">📎 预览</a>` : ''}
+            ${fileId ? `<a href="/api/files/${fileId}/download" download style="color: var(--neon-blue); text-decoration: none;">⬇ 下载</a>` : ''}`;
+  } else if (isError && item.error) {
+    meta = `<span>${formatBytes(item.file.size)}</span>
+            <span class="error-text" title="${escapeHtml(item.error)}">${escapeHtml(item.error)}</span>`;
+  } else {
+    meta = `<span>${formatBytes(item.file.size)}</span>`;
+  }
+
+  const progressWidth = isSuccess ? 100 : (isError ? 33 : item.progress);
+
+  return `
+    <div class="file-row ${item.status}">
+      <div class="file-icon">${icon}</div>
+      <div class="file-main">
+        <div class="file-name-row">
+          <div class="file-name" title="${escapeHtml(item.file.name)}">${escapeHtml(item.file.name)}</div>
+          <span class="badge-status ${item.status}"><span class="dot"></span>${statusText}</span>
+          <div class="file-actions">
+            ${isError ? `<button data-action="retry" data-id="${item.id}" title="重试">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15A9 9 0 1 1 18 5.3L23 10"/></svg>
+            </button>` : ''}
+            <button data-action="remove" data-id="${item.id}" class="danger" title="${isUploading ? '取消上传' : '删除'}" ${isUploading ? '' : ''}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14H7L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="file-meta">${meta}</div>
+        <div class="progress-bar"><div class="fill" style="width: ${progressWidth}%;"></div></div>
+      </div>
+    </div>
+  `;
+}
+
+// ====== 事件绑定 ======
+function bind() {
+  // 文件选择
+  const fileInput = document.getElementById('fileInput');
+  fileInput.addEventListener('change', (e) => {
+    addFiles(e.target.files);
+    e.target.value = '';  // 允许重复选择
+  });
+
+  // 上传按钮
+  document.getElementById('btnUpload').addEventListener('click', () => fileInput.click());
+  document.getElementById('btnAdd').addEventListener('click', () => fileInput.click());
+
+  // 多文件模式
+  document.getElementById('multiMode').addEventListener('change', (e) => {
+    state.allowMulti = e.target.checked;
+  });
+
+  // 刷新文件库
+  const btnRefreshFiles = document.getElementById('btnRefreshFiles');
+  if (btnRefreshFiles) btnRefreshFiles.addEventListener('click', loadFilesList);
+
+  // 上传所有
+  document.getElementById('btnUploadAll').addEventListener('click', uploadAll);
+
+  // 清空
+  document.getElementById('btnClear').addEventListener('click', clearFinished);
+
+  // 拖拽
+  const dz = document.getElementById('dropzone');
+  ['dragover', 'dragenter'].forEach(ev => {
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('active'); });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('active'); });
+  });
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    addFiles(e.dataTransfer.files);
+  });
+
+  // 全局拖拽拦截(避免误开新页面)
+  ['dragover', 'drop'].forEach(ev => {
+    window.addEventListener(ev, (e) => e.preventDefault());
+  });
+}
+
+// ====== 初始化 ======
+window.addEventListener('DOMContentLoaded', () => {
+  bind();
+  render();
+  showTip('👋 演示版:点击"上传文件"选择本地数据,或拖拽到下方虚线框', 'info');
+  // 尝试从 localStorage 恢复 token
+  try {
+    const saved = localStorage.getItem('mantuozhe_admin_token');
+    if (saved) {
+      document.getElementById('tokenInput').value = saved;
+      // 解析 payload 拿用户名
+      const parts = saved.split('.');
+      if (parts.length === 3) {
+        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+        const badge = document.getElementById('authBadge');
+        if (badge) badge.textContent = `管理员: ${payload.username || '已登录'}`;
+      }
+    }
+  } catch {}
+  // 持久化 token
+  document.getElementById('tokenInput').addEventListener('change', (e) => {
+    localStorage.setItem('mantuozhe_admin_token', e.target.value);
+  });
+  // 自动拉一次文件列表
+  loadFilesList();
+});
+
+// ====== 已上传文件库 ======
+async function loadFilesList() {
+  const area = document.getElementById('filesArea');
+  if (!area) return;
+  const tokenRaw = (document.getElementById('tokenInput').value || '').trim();
+  if (!tokenRaw) {
+    area.innerHTML = '<div class="empty" style="padding: 30px 20px; color: var(--text-3); font-size: 12px; text-align: center;">⚠️ 请先填写 JWT 后再刷新</div>';
+    return;
+  }
+  const token = tokenRaw.replace(/^Bearer\s+/i, '');
+  try {
+    const res = await fetch('/api/files', { headers: { 'Authorization': `Bearer ${token}` } });
+    const data = await res.json();
+    if (!res.ok) {
+      area.innerHTML = `<div class="empty" style="padding: 30px 20px; color: var(--neon-red); font-size: 12px; text-align: center;">❌ ${escapeHtml(data.error || '加载失败')}</div>`;
+      return;
+    }
+    renderFilesList(data.list || [], data.stats || {});
+  } catch (e) {
+    area.innerHTML = `<div class="empty" style="padding: 30px 20px; color: var(--neon-red); font-size: 12px; text-align: center;">❌ 网络错误: ${escapeHtml(String(e))}</div>`;
+  }
+}
+
+function renderFilesList(list, stats) {
+  const area = document.getElementById('filesArea');
+  const statsEl = document.getElementById('filesStats');
+  if (statsEl) statsEl.textContent = `${list.length} 个 · ${stats.totalSizeMB || '0.00'} MB`;
+  if (!list.length) {
+    area.innerHTML = '<div class="empty" style="padding: 30px 20px; color: var(--text-3); font-size: 12px; text-align: center;">还没有上传过文件</div>';
+    return;
+  }
+  const html = ['<div style="display: flex; flex-direction: column; gap: 8px;">'];
+  for (const f of list) {
+    const ext = (f.extension || '').replace('.', '').toUpperCase();
+    const dateStr = new Date(f.createdAt).toLocaleString('zh-CN', { hour12: false });
+    const isAdmin = (document.getElementById('tokenInput').value || '').trim().length > 0;
+    html.push(`
+      <div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: rgba(0,0,0,0.2); border: 1px solid var(--border); border-radius: 10px; font-size: 12px;">
+        <div style="font-size: 20px;">${f.extension === '.csv' ? '📄' : '📊'}</div>
+        <div style="flex: 1; min-width: 0;">
+          <div style="color: var(--text-0); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(f.originalName)}">${escapeHtml(f.originalName)}</div>
+          <div style="color: var(--text-3); font-size: 11px; margin-top: 2px;">
+            <span style="background: rgba(0,212,255,0.1); color: var(--neon-blue); padding: 1px 6px; border-radius: 4px; font-family: monospace;">${ext}</span>
+            · ${formatBytes(f.fileSize)} · 上传者 ${escapeHtml(f.uploadedBy)} · ${dateStr} · 下载 ${f.downloadCount}
+          </div>
+        </div>
+        <a href="${f.publicUrl}" target="_blank" class="btn btn-ghost" style="text-decoration: none; padding: 6px 10px;">预览</a>
+        <a href="/api/files/${f.id}/download" download class="btn btn-secondary" style="text-decoration: none; padding: 6px 10px;">下载</a>
+        <button class="btn btn-danger" data-del="${f.id}" style="padding: 6px 10px;">删除</button>
+      </div>
+    `);
+  }
+  html.push('</div>');
+  area.innerHTML = html.join('');
+
+  area.querySelectorAll('button[data-del]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.del;
+      if (!confirm('确定软删除此文件?数据库标记 isDeleted=true,磁盘文件保留。')) return;
+      const token = (document.getElementById('tokenInput').value || '').replace(/^Bearer\s+/i, '');
+      const res = await fetch(`/api/files/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showTip(`✅ 已删除 ${id.slice(0, 8)}...`, 'success');
+        loadFilesList();
+      } else {
+        showTip(`❌ 删除失败: ${data.error || res.status}`, 'error');
+      }
+    });
+  });
+}
+</script>
+</body>
+</html>

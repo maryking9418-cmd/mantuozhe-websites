@@ -1,0 +1,166 @@
+// Prisma schema - 漫托者 Mantuozhe
+// 数据模型:Works / DailyStats / TeamMembers / SiteSettings / Admin / UploadHistory / DataSnapshot
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Works {
+  id            String      @id @default(uuid())
+  title         String
+  slug          String      @unique
+  coverImage    String
+  description   String
+  category      String      // 原创 / 改编 / 系列
+  status        String      // 连载中 / 已完结 / 预告
+  releaseStatus String      @default("制作中")  // 已发行 / 未发行 / 制作中
+  releaseDate   DateTime
+  totalViews    Int         @default(0)
+  totalLikes    Int         @default(0)
+  totalComments Int         @default(0)
+  totalShares   Int         @default(0)
+  rating        Float       @default(0)
+  isFeatured    Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  dailyStats    DailyStats[]
+  consumptions  TeamConsumption[]
+
+  @@index([status])
+  @@index([category])
+  @@index([releaseStatus])
+}
+
+model DailyStats {
+  id            String   @id @default(uuid())
+  workId        String
+  date          DateTime
+  views         Int      @default(0)
+  likes         Int      @default(0)
+  comments      Int      @default(0)
+  shares        Int      @default(0)
+  computePower  Float    @default(0)  // 当日算力消耗(单位:PFLOPS·h)
+  createdAt     DateTime @default(now())
+  work          Works    @relation(fields: [workId], references: [id], onDelete: Cascade)
+
+  @@unique([workId, date])
+  @@index([date])
+}
+
+model TeamMembers {
+  id          String   @id @default(uuid())
+  name        String
+  role        String
+  avatar      String
+  bio         String
+  isCore      Boolean  @default(false)  // 是否核心成员
+  department  String   @default("")     // 部门
+  email       String   @default("")     // 邮箱
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  consumptions TeamConsumption[]
+
+  @@index([name])
+}
+
+// 团队成员每日消耗明细 - 按 (成员, 日期, 作品) 维度
+model TeamConsumption {
+  id            String   @id @default(uuid())
+  memberId      String
+  workId        String?  // 可空:成员当日可能在跨作品工作
+  date          DateTime
+  consumption   Float    @default(0)  // 当日算力消耗(PFLOPS·h)
+  workMinutes   Int      @default(0)  // 当日工作分钟数
+  note          String?              // 备注
+  createdAt     DateTime @default(now())
+  member        TeamMembers @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  work          Works?       @relation(fields: [workId], references: [id], onDelete: SetNull)
+
+  @@unique([memberId, workId, date])
+  @@index([date])
+  @@index([memberId])
+  @@index([workId])
+}
+
+model SiteSettings {
+  id        String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Admin {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  passwordHash String
+  role         String   @default("admin")  // admin / super_admin
+  displayName  String   @default("")
+  createdAt    DateTime @default(now())
+  lastLoginAt  DateTime?
+}
+
+// ====== 数据上传模块(新增) ======
+
+// 上传历史记录
+model UploadHistory {
+  id            String   @id @default(uuid())
+  fileName      String
+  fileType      String   // xlsx / csv
+  fileSize      Int      // bytes
+  uploadedBy    String   // 管理员用户名
+  uploadedById  String?  // 管理员ID
+  status        String   // pending / parsing / success / failed / rolled_back
+  totalRows     Int      @default(0)
+  successRows   Int      @default(0)
+  failedRows    Int      @default(0)
+  snapshotId    String?  // 关联的快照ID(用于回滚)
+  errorSummary  String?  // JSON 错误摘要
+  affectedWorks String?  // JSON 受影响的作品 slug 列表
+  createdAt     DateTime @default(now())
+  completedAt   DateTime?
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// 数据快照 - 用于回滚
+model DataSnapshot {
+  id            String   @id @default(uuid())
+  uploadId      String?  // 关联的上传记录
+  type          String   // daily_stats / works / full
+  payload       String   // JSON 序列化数据
+  recordCount   Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  @@index([type])
+  @@index([createdAt])
+}
+
+// 文件存储 - 真实上传文件元数据
+model UploadedFile {
+  id             String   @id @default(uuid())
+  originalName   String   // 用户上传时的原始文件名
+  savedName      String   @unique  // 落盘后的唯一文件名
+  storagePath    String   // 服务器物理路径(相对于 public/)
+  publicUrl      String   // 浏览器可访问的 URL(/uploads/xxx)
+  fileSize       Int      // 字节
+  mimeType       String   // 浏览器/MIME 类型
+  extension      String   // 文件后缀 .xlsx / .csv ...
+  category       String   @default("data")  // data / template / other
+  uploadedBy     String   // 管理员用户名
+  uploadedById   String?  // 管理员ID
+  relatedUploadId String? // 关联的 UploadHistory.id(可选)
+  downloadCount  Int      @default(0)
+  isDeleted      Boolean  @default(false)
+  deletedAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([uploadedBy])
+  @@index([category])
+  @@index([createdAt])
+  @@index([isDeleted])
+}
